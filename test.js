@@ -1,0 +1,13 @@
+const assert=require("node:assert/strict");const M=require("./model.js");
+let a=M.seed.map(x=>({...x}));assert.equal(M.metrics(a).total,11);assert.equal(M.metrics(a).tapes,4);
+assert.equal(M.filter(a,{query:"alpha"}).length,1);assert.equal(M.filter(a,{category:"Tape",status:"Archived"}).length,1);
+assert.equal(M.rackRows(a,"R01").filter(x=>x.asset).length,8);
+const input={id:" demo-asset ",name:"Demo device",category:"Server",status:"Active",rack:"R02",unit:6,height:2};
+let b=M.save(input,a);assert.equal(b.length,12);assert.equal(b.at(-1).id,"DEMO-ASSET");
+assert.throws(()=>M.save(input,b),/already exists/);
+assert.throws(()=>M.save({...input,id:"OTHER",unit:3},a),/overlap/);
+assert.throws(()=>M.save({...input,id:"OTHER",unit:12,height:2},a),/rack units/i);
+assert.throws(()=>M.save({...input,status:"Archived"},a),/valid category/);
+b=M.save({...b.at(-1),name:"Renamed"},b,"DEMO-ASSET");assert.equal(b.at(-1).name,"Renamed");
+const csv=M.csv([{...input,name:'=HYPERLINK("https://example.com")'}]);assert.ok(csv.includes("'=HYPERLINK"));
+assert.ok(M.csv(a).includes('"DEMO-T01"'));console.log("Passed: filtering, metrics, rack occupancy, add/edit, invalid status, duplicates, overlap, bounds, and CSV safety.");
